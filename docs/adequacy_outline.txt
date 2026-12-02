@@ -9,7 +9,7 @@ ForecastSupply/ZonalImports/TotalImports/Estimates/Estimate | 24 | 1800 | 2027-0
 ForecastSupply/ZonalImports/TotalImports/Capacities/Capacity | 24 | 0 | 2027-01-05 h1
 Document/DocBody/ForecastSupply/BottledCapacities/Capacity | 24 | 500 | 2027-01-05 h1
 Document/DocBody/ForecastSupply/Regulations/Regulation | 24 | 130 | 2027-01-05 h1
-Document/DocBody/ForecastSupply/TotalSupplies/Supply | 24 | 28262 | 2027-01-05 h1
+Document/DocBody/ForecastSupply/TotalSupplies/Supply | 24 | 28229 | 2027-01-05 h1
 DocBody/ForecastDemand/OntarioDemand/ForecastOntDemand/Demand | 24 | 21264 | 2027-01-05 h1
 DocBody/ForecastDemand/OntarioDemand/AverageDemand/Demand | 24 | 21264 | 2027-01-05 h1
 ForecastDemand/OntarioDemand/DispatchableLoad/Capacities/Capacity | 24 | 3181 | 2027-01-05 h1
@@ -22,4 +22,4 @@ DocBody/ForecastDemand/GenerationReserveHoldback/Min10MinSpinOR/Min10SpinOR | 24
 DocBody/ForecastDemand/GenerationReserveHoldback/LoadForecastUncertainties/Uncertainty | 24 | 0 | 2027-01-05 h1
 DocBody/ForecastDemand/GenerationReserveHoldback/ContingencyAllowances/Allowance | 24 | 946 | 2027-01-05 h1
 Document/DocBody/ForecastDemand/TotalRequirements/Requirement | 24 | 22998 | 2027-01-05 h1
-Document/DocBody/ForecastDemand/ExcessCapacities/Capacity | 24 | 5323 | 2027-01-05 h1
+Document/DocBody/ForecastDemand/ExcessCapacities/Capacity | 24 | 5291 | 2027-01-05 h1
