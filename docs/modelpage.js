@@ -54,7 +54,8 @@
  const ready=()=>window.FC&&FC.names&&FC.u&&FC.u.length&&window.MJ&&MJ[id]&&window.EX;
  const x0=()=>Object.fromEntries(FC.names.map((n,k)=>[n,FC.X[sel][k]]));
  const range=(a,b,n)=>[...Array(n)].map((_,i)=>a+(b-a)*i/(n-1)),st=k=>[EX.stats[k][0],EX.stats[k][2]];
- const pred=(x,s)=>evalModel(id,mod(x,s));
+ const adj=()=>{const r=FC.raw&&FC.raw[id];return r?FC.m[id][sel]-r[sel]:0};   // what the newest demand changed in this hour's forecast
+ const pred=(x,s)=>evalModel(id,mod(x,s))+adj();
  const SLD=()=>[["dT","Temperature change",-15,15,.5,v=>(v>0?"+":"")+v.toFixed(1)+" °C"],["humidity","Humidity",...st("humidity"),1,v=>Math.round(v)+"%"],
   ["wind","Wind",...st("wind"),.5,v=>v.toFixed(1)+" km/h"],["cloud","Cloud cover",...st("cloud"),1,v=>Math.round(v)+"%"],
   ["solar","Solar radiation",0,150,5,v=>Math.round(v)+"% of forecast"],["precip","Rain",...st("precip"),.1,v=>v.toFixed(1)+" mm/h"],
@@ -82,7 +83,8 @@
   if(!built){build();resetSc()}
   const x=x0(),base=pred(x,Sc);
   SLD().forEach(([k,,,,,fmt])=>{IN[k].value=Sc[k];LB[k][0].textContent=fmt(Sc[k])});
-  $("exTitle").innerHTML=`<b>${lab(FC.t[sel])}</b> Toronto time: forecast ${MW(FC.m[id][sel])}; with your settings <b>${MW(base)}</b>`;
+  $("exTitle").innerHTML=`<b>${lab(FC.t[sel])}</b> Toronto time: forecast ${MW(FC.m[id][sel])}; with your settings <b>${MW(base)}</b>`+
+   (Math.round(adj())?` <small>(both include ${adj()>0?"+":"−"}${MW(Math.abs(adj()))} from the newest demand, which the sliders don't change)</small>`:"");
   const R=FA.map(f=>({f,ys:f.v.map(v=>pred(x,{...Sc,[f.k]:v}))}));
   const T=R.map(r=>{const lo=Math.min(...r.ys),hi=Math.max(...r.ys);return{f:r.f,lo,hi,vl:r.f.v[r.ys.indexOf(lo)],vh:r.f.v[r.ys.indexOf(hi)]}}).sort((a,b)=>(b.hi-b.lo)-(a.hi-a.lo));
   const sc=Math.max(...T.map(t=>Math.max(Math.abs(t.lo-base),Math.abs(t.hi-base))))||1,sg=d=>(d>0?"+":"")+Math.round(d);
@@ -96,7 +98,8 @@
  /* ---------- about ---------- */
  function about(){
   const feats=window.MJ&&MJ[id]?MJ[id].features||[...MJ[id].core,...MJ[id].linear]:null;
-  let h=`<p>${Mo.demand?"It comes in three versions: one for this hour, one for next hour and one for the 7-day forecast, each shown only the demand figures that would genuinely be known at that moment.":"One version serves this hour, next hour and the 7-day forecast, because it never looks at demand."}</p>`;
+  let h=id=="nn"?`<p><b>The next 48 hours</b> get extra help, because the 7-day version never sees demand from the past week. They are the average of the 7-day version after correcting for how far off it has been running lately, and a second network trained to predict 1 to 48 hours ahead from the newest demand.</p>`:"";
+  h+=`<p>${Mo.demand?"It comes in three versions: one for this hour, one for next hour and one for the 7-day forecast, each shown only the demand figures that would genuinely be known at that moment.":"One version serves this hour, next hour and the 7-day forecast, because it never looks at demand."}</p>`;
   if(det){const w=det.val_base,c=det.val_city,better=c<w*0.995;
    h+=`<p><b>Temperature inputs:</b> ${det.city?"each of the seven cities' own temperatures are used as separate inputs, as well as the province-wide average":"the population-weighted province-wide temperature"}. During training both options were tried and the better one kept (validation error ${Math.round(w)} MW with the weighted temperature alone vs ${Math.round(c)} MW with every city's own temperature${better?"":", which was not enough of an improvement to keep"}).</p>`}
   if(feats)h+=`<p><b>Inputs (${feats.length}):</b> ${feats.join(", ")}.</p>`;

@@ -1,2 +1,5 @@
 -r requirements.txt
 torch
+omfiles
+fsspec
+s3fs

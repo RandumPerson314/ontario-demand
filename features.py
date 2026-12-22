@@ -522,3 +522,58 @@ def make_features(w, dem):
     for m in range(1, 13):
         f[f"mo_{m}"] = (np.asarray(loc.month) == m).astype(int)
     return f
+
+
+# ------------------------------------------------------------------ short-range network (the next 48 hours)
+# The 7-day variant can't see any demand from the past week. This network can: it predicts hour u = t + h from
+# everything known at the start of hour t (demand through t-1), for every h from 0 to SHORT_HOURS-1.
+SHORT_HOURS = 48
+SHORT_AT_U = (["temp", "dew", "humidity", "wind", "cloud", "solar", "precip", "snow", "hdd", "cdd", "temp_lag1",
+               "temp_lag3", "temp_lag24", "temp_roll24", "temp_roll72", "dtemp3", "dtemp168",
+               "dem_lag168", "dem_lag336", "dem_wk_mean", "h_s1", "h_c1", "h_s2", "h_c2", "doy_s", "doy_c",
+               "hol", "hol_before", "hol_after", "xmas", "nonwork"]
+              + [f"dow{k}" for k in range(1, 7)] + HOUR_ONEHOT)
+SHORT_FEATURES = SHORT_AT_U + [
+    # demand is given relative to its own recent average, so a slow rise in Ontario's demand from year to year
+    # doesn't push the network outside what it was trained on
+    "s_last", "s_last2", "s_last3",                                 # newest demand
+    "s_dlast24", "s_dlast168", "s_dmean168",                        # ... compared with a day and a week earlier
+    "s_same", "s_same2", "s_same_dtemp", "s_same_dsolar", "s_same_nonwork",   # newest known day at the same clock hour
+    "s_temp_now", "s_dtemp_now168", "s_solar_now", "s_nonwork_now",           # conditions when the newest demand was measured
+    "s_h", "s_near"]                                                # how far ahead
+SHORT_BASE = "s_base"      # what the network's change is added to: the same hour last week, shifted by how much
+                           # the last 24 hours differ from the same 24 hours a week earlier
+
+
+def short_features(F, dem, t, h):
+    """Inputs of the short-range network. F: make_features() output with an unbroken hourly index. t, h: equal-length
+    arrays of run times (naive UTC) and hours ahead. Only demand from before each t is used."""
+    t, h = pd.DatetimeIndex(t), np.asarray(h, dtype=int)
+    if len(h) and h.max() >= SHORT_HOURS:
+        raise ValueError(f"h must be below {SHORT_HOURS}")
+    idx = F.index
+    iu = idx.get_indexer(t) + h
+    d = dem.reindex(pd.date_range(idx[0] - pd.DateOffset(hours=400), idx[-1], freq="h"))
+    m24 = d.rolling(24).mean().values
+    d, off = d.values, 400
+    it = iu - h                                                     # position of t in F
+    back = np.where(h < 24, 24, 48)                                 # newest day whose same clock hour is already known
+    U = F[SHORT_AT_U].values[iu].astype(float)
+    col = {c: F[c].values for c in ("temp", "solar", "nonwork")}
+    past = lambda c, i: np.where(i >= 0, col[c][np.maximum(i, 0)], np.nan)
+    last = d[off + it - 1]
+    level = m24[off + it - 1]
+    dlevel = level - m24[off + it - 169]
+    j = {c: SHORT_AT_U.index(c) for c in ("dem_lag168", "dem_lag336", "dem_wk_mean")}
+    base = U[:, j["dem_lag168"]] + dlevel
+    U[:, j["dem_lag168"]] = base - level
+    U[:, j["dem_lag336"]] -= U[:, j["dem_wk_mean"]]
+    U[:, j["dem_wk_mean"]] -= level
+    S = np.column_stack([
+        last - level, d[off + it - 2] - level, d[off + it - 3] - level,
+        last - d[off + it - 25], last - d[off + it - 169], dlevel,
+        d[off + iu - back] - level, d[off + iu - back - 24] - level, col["temp"][iu] - past("temp", iu - back),
+        col["solar"][iu] - past("solar", iu - back), past("nonwork", iu - back),
+        past("temp", it - 1), past("temp", it - 1) - past("temp", it - 169), past("solar", it - 1), past("nonwork", it - 1),
+        h / SHORT_HOURS, np.exp(-h / 4.0), base])
+    return pd.DataFrame(np.column_stack([U, S]), columns=SHORT_FEATURES + [SHORT_BASE], index=idx[iu])

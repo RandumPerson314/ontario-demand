@@ -2,6 +2,7 @@
 
 Writes docs/demand_log.js       recent hours: every model's predictions, IESO's forecast, actuals, status
        docs/forecast.js         the 7-day forecast of every model (+ IESO) and the explorer's inputs
+                                (the neural network's first 48 hours are improved with the newest demand: shortrange.py)
        docs/forecast_archive.js one frozen 7-day forecast per day, to measure real forecast accuracy"""
 import json
 import os
@@ -12,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 import features as ft
+import shortrange
 from features import (FAMILIES, TORONTO, fetch_adequacy, fetch_demand, fetch_live,
                       fetch_live_demand, fetch_recent_hours, make_features, merge_demand, variants)
 
@@ -75,6 +77,13 @@ except Exception as e:
     meta = {**prev_meta, "status": status}
     write_log(sorted(log.values(), key=lambda r: r["u"]), meta)
     raise
+
+
+try:                                            # the 48-hour network; the site still works without it (see shortrange.py)
+    NN_SHORT = joblib.load("model/nn_short.joblib")
+except Exception as e:
+    NN_SHORT = None
+    note("48-hour neural network", False, f"could not load it ({e}); run train_short.py")
 
 
 def model_for(fid, v):
@@ -287,7 +296,7 @@ print("this hour:", {k: cur[k] for k in KEYS if cur and cur[k] is not None} if c
 prev_fc = read_js(FC_FILE, "window.FC=")
 if prev_fc and prev_fc.get("u") and prev_fc["u"][0] == ukey(now) and "m" in prev_fc:
     print("7-day forecast already written for this hour")
-    status.extend(s for s in prev_meta.get("status", []) if s["name"] == "IESO 7-day report files")   # keep the last result
+    status.extend(s for s in prev_meta.get("status", []) if s["name"] in ("IESO 7-day report files", "Neural network, next 48 hours"))   # keep the last result
 else:
     names = sorted({c for fid in FIDS for c in model_for(fid, "wk").feats})     # every input any model's explorer needs
     fc = F.loc[now:now + pd.DateOffset(hours=167)].dropna(subset=names)
@@ -302,9 +311,21 @@ else:
             note("IESO 7-day report files", True, info7)
         except Exception as e:
             note("IESO 7-day report files", False, e)
+        raw = M["nn"]                                  # the plain 7-day network, before its first 48 hours are improved
+        try:
+            wk, rec = model_for("nn", "wk"), shortrange.load_record()
+            past = F.loc[now - pd.DateOffset(hours=167):now].dropna(subset=wk.feats)     # keep the record going (and fill gaps)
+            said = pd.Series(wk.predict(past), index=past.index)
+            rec = pd.concat([rec, said[~said.index.isin(rec.dropna().index)]])
+            rec = shortrange.save_record(rec[~rec.index.duplicated(keep="last")], now)
+            better, how = shortrange.improve(pd.Series(wk.predict(fc), index=fc.index), rec, F, dem, now, NN_SHORT)
+            M["nn"] = [round(float(p)) for p in better]
+            note("Neural network, next 48 hours", " + " in how, how)
+        except Exception as e:
+            note("Neural network, next 48 hours", False, f"using the plain 7-day network ({e})")
         off = [None if i not in ieso7.index or np.isnan(ieso7[i]) else round(float(ieso7[i])) for i in fc.index]
         out = dict(updated=meta["updated"], u=[ukey(i) for i in fc.index], t=[local_label(i) for i in fc.index],
-                   pred=M["gbm"], m=M, ieso=off, temp=[round(float(v), 1) for v in fc["temp"]],
+                   pred=M["gbm"], m=M, raw={"nn": raw}, ieso=off, temp=[round(float(v), 1) for v in fc["temp"]],
                    names=names, X=[[round(float(v), 4) for v in r] for r in fc[names].values])
         with open(FC_FILE, "w") as fh:
             fh.write("window.FC=" + json.dumps(out, separators=(",", ":")) + ";")
