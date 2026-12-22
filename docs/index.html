@@ -84,7 +84,7 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 <div class="box"><b>Polynomial.</b> One fixed mathematical formula that turns the inputs into a demand number. Everything it does is visible on its page, down to every coefficient.</div>
 <div class="box"><b>Gradient boosting.</b> A team of hundreds of small decision trees, each correcting the mistakes of the ones before it. Good at sharp effects such as holidays and the morning ramp.</div>
 <div class="box"><b>Neural network.</b> Layers of simple weighted sums with a bend between them, trained with PyTorch and averaged over several training runs. It can learn smooth, complicated patterns but, unlike the polynomial, can't be read as a single formula.</div>
-<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat.</p>
+<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat, and a <b>combined</b> forecast: the plain average of the neural network and the IESO. Two forecasts that make different mistakes partly cancel each other's errors, so the average is usually closer than either one.</p>
 
 <h2>How accurate is it?</h2>
 <p>Expect the next-hour predictions to be off by roughly one to two percent, and the 7-day forecast to be somewhat worse because it depends on weather forecasts, which get less certain days ahead. The <a href="compare.html">Comparison</a> page has the exact scores. Odd days (holidays, storms, heat waves, outages) are the hardest to predict.</p>

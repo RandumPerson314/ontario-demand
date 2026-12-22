@@ -37,8 +37,8 @@ td.best{font-weight:700;color:var(--ac)}.lg label{display:inline-flex;align-item
 <script src="demand_log.js"></script><script src="forecast.js"></script><script src="forecast_archive.js"></script><script src="score_archive.js"></script><script src="backtest.js"></script>
 <script src="common.js"></script>
 <script>
-const ALL=[...MIDS,"ieso","naive"],SHOW=new Set(ALL);
-const NAME=i=>i=="ieso"?IESO.n:i=="naive"?"Naive baseline":MODELS[i].n,COL=i=>i=="ieso"?IESO.c:i=="naive"?css("--mut"):MODELS[i].c;
+const ALL=[...MIDS,"mix","ieso","naive"],SHOW=new Set(ALL);
+const NAME=i=>i=="mix"?MIX.n:i=="ieso"?IESO.n:i=="naive"?"Naive baseline":MODELS[i].n,COL=i=>i=="mix"?MIX.c:i=="ieso"?IESO.c:i=="naive"?css("--mut"):MODELS[i].c;
 function table(head,rows,bestCols){
  const best={};bestCols.forEach(c=>best[c]=Math.min(...rows.map(r=>r[c]).filter(v=>v!=null)));
  return"<table><tr>"+head.map(h=>"<th>"+h+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map((v,i)=>
@@ -69,23 +69,24 @@ function history(){
  const A=window.ARC;if(!A||!A.rows.length)return window.LOG||[];
  return A.rows.map(a=>{const r={u:a.u,actual:a.a,bf:a.bf,ieso_h:a.i,mil:a.ml};
   A.ids.forEach((id,k)=>{r[id+"_h"]=a.h[k];r[id+"_n"]=a.n[k]});
-  if(a.m){r.mi={};A.ids.forEach((id,k)=>r.mi[id]=a.m[k])}return r})}
+  r.mix_h=avg2(r.nn_h,a.i);
+  if(a.m){r.mi={};A.ids.forEach((id,k)=>r.mi[id]=a.m[k]);r.mi.mix=avg2(r.mi.nn,a.i)}return r})}
 /* everything against the IESO, on exactly the hours where the IESO's forecast and every model's
    prediction at the IESO's time exist, so every line is scored on the same hours */
 function vsIeso(H){
- const incl=$("incl").value=="all",ids=MIDS.filter(i=>SHOW.has(i));
+ const incl=$("incl").value=="all",ids=[...MIDS,"mix"].filter(i=>SHOW.has(i));
  const rows=H.filter(r=>r.actual!=null&&r.ieso_h!=null&&r.mi&&!r.mil&&MIDS.every(i=>r.mi[i]!=null));
  if(!rows.length){$("vsIeso").innerHTML="<h3>Everything against the IESO</h3><p>Nothing to score yet.</p>";return}
  const ent=[["IESO official forecast","benchmark",r=>r.ieso_h]].concat(
-  ids.map(i=>[NAME(i),"at IESO's time",r=>r.mi[i]]),ids.map(i=>[NAME(i),"next hour",r=>r[i+"_n"]]),ids.map(i=>[NAME(i),"hour of",r=>r[i+"_h"]]));
+  ids.map(i=>[NAME(i),"at IESO's time",r=>r.mi[i]]),ids.filter(i=>i!="mix").map(i=>[NAME(i),"next hour",r=>r[i+"_n"]]),ids.map(i=>[NAME(i),"hour of",r=>r[i+"_h"]]));
  const R=ent.map(([n,k,g])=>{const e=rows.filter(r=>g(r)!=null&&(k=="benchmark"||k=="at IESO's time"||incl||!r.bf));
   return[n,k,e.length,e.length?e.reduce((s,r)=>s+Math.abs(g(r)-r.actual),0)/e.length:null,e.length?100*e.reduce((s,r)=>s+Math.abs(g(r)-r.actual)/r.actual,0)/e.length:null]})
   .sort((a,b)=>(a[3]??1e9)-(b[3]??1e9));
- const ie=R.find(r=>r[1]=="benchmark")[3],beat=R.filter(r=>r[1]=="at IESO's time"&&r[3]<ie).length,t0=rows[0].u.slice(0,10),t1=rows[rows.length-1].u.slice(0,10);
+ const ie=R.find(r=>r[1]=="benchmark")[3],own=MIDS.filter(i=>SHOW.has(i)).length,beat=R.filter(r=>r[1]=="at IESO's time"&&r[0]!=MIX.n&&r[3]<ie).length,t0=rows[0].u.slice(0,10),t1=rows[rows.length-1].u.slice(0,10);
  $("vsIeso").innerHTML=`<h3>Everything against the IESO, whole project (${rows.length} hours, ${t0} to ${t1})</h3>`+
   table(["Forecast","Kind","Hours scored","Avg error (MW)","Avg error (%)"],R,[3,4])+
-  `<p class="verdict">At the IESO's own time, <b>${beat} of ${ids.length}</b> models beat its forecast.</p>`+
-  `<p><b>At IESO's time</b>: the newest prediction the model had already made when the IESO first published the number it is scored on. <b>Next hour</b>: made during the hour before. <b>Hour of</b>: made in the first minutes of the hour. All are scored on the same hours: those with an IESO forecast and every model's prediction at its time.</p>`}
+  `<p class="verdict">At the IESO's own time, <b>${beat} of ${own}</b> models beat its forecast.</p>`+
+  `<p><b>At IESO's time</b>: the newest prediction the model had already made when the IESO first published the number it is scored on. <b>Next hour</b>: made during the hour before. <b>Hour of</b>: made in the first minutes of the hour. All are scored on the same hours: those with an IESO forecast and every model's prediction at its time. <b>Combined</b> is the plain average of the neural network's and the IESO's numbers; since it uses the IESO's forecast it isn't counted as one of the models.</p>`}
 function liveSection(){
  const L=history(),incl=$("incl").value=="all",rows=L.filter(r=>r.actual!=null&&(incl||!r.bf));vsIeso(L);
  const mk=(suffix,title)=>{
@@ -114,7 +115,7 @@ function liveSection(){
 /* ---------- 3. current forecasts ---------- */
 function sideBySide(){
  const F=window.FC;if(!F||!F.u.length||!F.m)return;
- const S=MIDS.filter(i=>SHOW.has(i)&&F.m[i]).map(i=>({ys:F.m[i],color:COL(i)}));
+ const S=[...MIDS,"mix"].filter(i=>SHOW.has(i)&&F.m[i]).map(i=>({ys:F.m[i],color:COL(i)}));
  if(SHOW.has("ieso")&&F.ieso)S.push({ys:F.ieso,color:IESO.c});
  if(S.length)plot($("cs"),F.u.map((_,i)=>i),S,{nt:8,xf:(x,j)=>DOW[new Date(F.t[j].slice(0,10)+"T12:00:00").getDay()]+" "+F.t[j].slice(11,13)+"h"})}
 
@@ -129,6 +130,6 @@ function iesoStatus(){
 let auto=true;
 function render(){
  if(auto&&(window.LOG||[]).length){auto=false;if(window.LOG.filter(r=>r.actual!=null&&!r.bf&&r.ieso_n!=null).length<24)$("incl").value="all"}   // few live hours yet: include the IESO's past projections
- banner();iesoStatus();backtest();liveSection();sideBySide()}
+ addMix();banner();iesoStatus();backtest();liveSection();sideBySide()}
 $("incl").onchange=render;legend();addEventListener("resize",render);render();
 </script></main></body></html>

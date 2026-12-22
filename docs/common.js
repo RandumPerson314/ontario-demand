@@ -28,10 +28,18 @@ const MODELS={
  poly0:{n:"Polynomial, no demand",c:"#4dabf7",page:"polynomial.html",demand:false,
   d:"Polynomial using only the weather and the calendar, never recent demand. Its full equation and a set of sliders are on its page."},
  nn:{n:"Neural network + recent demand",c:"#2f9e44",page:"nn_demand.html",demand:true,
-  d:"A small neural network (layers of weighted sums with a bend between them). It is shown recent demand as well as the weather and the calendar."},
+  d:"A small neural network (layers of weighted sums with a bend between them). It is shown recent demand as well as the weather and the calendar. The first 48 hours of its 7-day forecast are the average of two versions that use the newest demand: one that corrects for how far off the forecast has been running lately, and a second network trained for exactly this range."},
  nn0:{n:"Neural network, no demand",c:"#74b816",page:"nn_weather.html",demand:false,
   d:"Neural network with no demand numbers as input, only the weather and the calendar."}};
 const IESO={n:"IESO official forecast",c:"#7048e8"},MIDS=Object.keys(MODELS);
+/* The combined forecast is not a model of its own: it is the plain average of the neural network's and the IESO's
+   saved numbers, worked out here in the browser. addMix() adds it to the loaded data (safe to call repeatedly). */
+const MIX={id:"mix",n:"Combined: neural network + IESO",c:"#e64980",page:"compare.html"};
+const avg2=(a,b)=>a==null||b==null?null:Math.round((a+b)*5)/10;
+function addMix(){
+ (window.LOG||[]).forEach(r=>{r.mix_h=avg2(r.nn_h,r.ieso_h);r.mix_n=avg2(r.nn_n,r.ieso_n);
+  if(r.mi&&r.mim&&r.mis&&r.mi.nn!=null&&r.ieso_h!=null){r.mi.mix=avg2(r.mi.nn,r.ieso_h);r.mim.mix=Math.max(r.ip??-1e9,r.mim.nn);r.mis.mix="mix"}});
+ for(const f of[window.FC,...(window.ARCH||[])])if(f&&f.m&&f.m.nn&&f.ieso)f.m.mix=f.m.nn.map((v,i)=>avg2(v,f.ieso[i]))}
 
 /* ---------- freshness / problem banner ---------- */
 function banner(){

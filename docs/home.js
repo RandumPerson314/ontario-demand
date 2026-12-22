@@ -2,12 +2,13 @@
    with every model on one chart, and a one-line "right now" summary. */
 (function(){
  const H=36e5,key=hkey,tl=htl,ENTRIES=MIDS.map(id=>({id,f:id+"_h",n:MODELS[id].n,c:MODELS[id].c,page:MODELS[id].page,dash:!MODELS[id].demand}))
-  .concat([{id:"ieso",f:"ieso_h",n:IESO.n,c:IESO.c,page:"compare.html",ieso:1}]);
+  .concat([{...MIX,f:"mix_h",mix:1},{id:"ieso",f:"ieso_h",n:IESO.n,c:IESO.c,page:"compare.html",ieso:1}]);
  /* leaderboard: each model twice. "hour of" = its this-hour prediction (made in the first minutes of the hour);
     "at IESO's time" = the newest prediction it had made when the IESO first published the forecast that was scored */
- const K=i=>MIDS.indexOf(i),BOARD=ENTRIES.map(e=>e.ieso?{...e,g:r=>r.ieso_h,ga:a=>a.i}:{...e,hof:1,g:r=>r[e.f],ga:a=>a.h[K(e.id)]})
+ const K=i=>MIDS.indexOf(i),BOARD=ENTRIES.map(e=>e.ieso?{...e,g:r=>r.ieso_h,ga:a=>a.i}:e.mix?{...e,hof:1,g:r=>r.mix_h,ga:a=>avg2(a.h[K("nn")],a.i)}:{...e,hof:1,g:r=>r[e.f],ga:a=>a.h[K(e.id)]})
   .concat(MIDS.map(id=>({id:"@"+id,fid:id,n:MODELS[id].n,c:MODELS[id].c,page:MODELS[id].page,at:1,
-   g:r=>r.mi&&!r.mil?r.mi[id]:null,ga:a=>a.m&&!a.ml?a.m[K(id)]:null})));
+   g:r=>r.mi&&!r.mil?r.mi[id]:null,ga:a=>a.m&&!a.ml?a.m[K(id)]:null})),
+   {...MIX,id:"@mix",fid:"mix",at:1,g:r=>r.mi&&!r.mil?r.mi.mix:null,ga:a=>a.m&&!a.ml?avg2(a.m[K("nn")],a.i):null});
  let hidden=new Set();try{hidden=new Set(JSON.parse(localStorage.getItem("home_hidden")||"[]"))}catch(e){}
  function why(){const b=((window.LOG_META||{}).status||[]).find(s=>/IESO/.test(s.name)&&!s.ok);return b?" ("+b.name+": "+b.detail.slice(0,70)+")":""}
 
@@ -27,10 +28,10 @@
   when=(r,mins)=>clockAt(Date.parse(r.u+":00Z")+mins*6e4),
   clockAt=ms=>{const d=htl(ms).slice(0,10),t=new Date(ms).toLocaleTimeString("en-CA",{timeZone:"America/Toronto",hour:"2-digit",minute:"2-digit",hour12:false});
    return(d==htl(Date.now()).slice(0,10)?"":d.slice(5)+" ")+t},
-  SRC={"7d":"7-day run",n:"next-hour",h:"this-hour"};
+  SRC={"7d":"7-day run",n:"next-hour",h:"this-hour",mix:"average of the two"};
 
  function render(){
-  banner();
+  banner();addMix();
   const L=window.LOG||[],F=window.FC,LV=window.LIVE||{},t0=Math.floor(Date.now()/H)*H,row=ms=>L.find(r=>r.u==key(ms));
   const fcAt=(arr,ms)=>{const i=F?F.u.indexOf(key(ms)):-1;return i<0||!arr?null:arr[i]};
 
@@ -70,6 +71,7 @@
   const allI=dA.ieso,beatA=allI?MIDS.filter(id=>dA["@"+id]&&dA["@"+id].mae<allI.mae).length:null;
   $("lbs").innerHTML=`<b>Hour of</b> = the model's prediction made in the first minutes of the hour, using demand up to the hour before. `+
    `<b>At IESO's time</b> = the newest prediction the model had already made when the IESO first published the number it is scored on (from the model's hourly 7-day run, or its next-hour prediction if the IESO published within the last hour), so it is a like-for-like race with the IESO. `+
+   `<b>Combined</b> is the plain average of the neural network's and the IESO's numbers. It uses the IESO's own forecast, so it isn't an independent competitor and isn't counted below. `+
    (beatA!=null?`Over the whole project, <b>${beatA} of ${MIDS.length}</b> models beat the IESO at its own time (${dA.ieso.n} hours). `:"")+(beat==null?"The IESO's forecast is saved each hour as it is published; it will be ranked once it has 12 scored hours."
     : `Ranked by average miss over the last 7 days (lower is better).`) +(d7.live?"Models are scored only on predictions made before each hour began."
     :"Not every model has 12 hours of predictions made in advance yet, so the scores also include hours filled in afterwards from past data, which flatters the models a little.")+
