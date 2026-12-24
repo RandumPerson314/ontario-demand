@@ -67,12 +67,12 @@
     return`<tr class="${e.ieso?"ieso":""}${e.at?" at":""}${pos===1?" top":""}"><td>${pos}</td><td><span class="sw${e.at?" ring":""}" style="--c:${e.c}"></span><a href="${e.page}">${e.n}</a><br><small class="tag${e.at?" tat":""}">${tag}</small></td>
      <td>${a==null?(e.at?"<small>once the IESO's<br>number is saved</small>":"-"):MW(a)+as}${an?`<br><small>${an}</small>`:""}</td><td class="nx">${b==null?"-":MW(b)+bs}</td>
      <td class="d1">${miss(d1[e.id])}</td><td>${miss(d7[e.id],1,e.c)}</td><td class="wp">${miss(dA[e.id])}</td></tr>`}).join("")+"</tbody>";
-  const ie7=d7.ieso,beat=ie7&&ie7.n>=12?MIDS.filter(id=>d7[id]&&d7[id].mae<ie7.mae).length:null;
-  const allI=dA.ieso,beatA=allI?MIDS.filter(id=>dA["@"+id]&&dA["@"+id].mae<allI.mae).length:null;
+  const OURS=[...MIDS,"mix"],ie7=d7.ieso,beat=ie7&&ie7.n>=12?OURS.filter(id=>d7[id]&&d7[id].mae<ie7.mae).length:null;
+  const allI=dA.ieso,beatA=allI?OURS.filter(id=>dA["@"+id]&&dA["@"+id].mae<allI.mae).length:null;
   $("lbs").innerHTML=`<b>Hour of</b> = the model's prediction made in the first minutes of the hour, using demand up to the hour before. `+
    `<b>At IESO's time</b> = the newest prediction the model had already made when the IESO first published the number it is scored on (from the model's hourly 7-day run, or its next-hour prediction if the IESO published within the last hour), so it is a like-for-like race with the IESO. `+
-   `<b>Combined</b> is the plain average of the neural network's and the IESO's numbers. It uses the IESO's own forecast, so it isn't an independent competitor and isn't counted below. `+
-   (beatA!=null?`Over the whole project, <b>${beatA} of ${MIDS.length}</b> models beat the IESO at its own time (${dA.ieso.n} hours). `:"")+(beat==null?"The IESO's forecast is saved each hour as it is published; it will be ranked once it has 12 scored hours."
+   `<b>Combined</b> is the plain average of the neural network's and the IESO's numbers. It counts as one of the models, though unlike the others it uses the IESO's own forecast. `+
+   (beatA!=null?`Over the whole project, <b>${beatA} of ${OURS.length}</b> models beat the IESO at its own time (${dA.ieso.n} hours). `:"")+(beat==null?"The IESO's forecast is saved each hour as it is published; it will be ranked once it has 12 scored hours."
     : `Ranked by average miss over the last 7 days (lower is better).`) +(d7.live?"Models are scored only on predictions made before each hour began."
     :"Not every model has 12 hours of predictions made in advance yet, so the scores also include hours filled in afterwards from past data, which flatters the models a little.")+
    (order.some(e=>!e.ieso&&[cell(e,"_h",t0)[1],cell(e,"_n",t0+H)[1]].includes("*"))?" * from the model's 7-day forecast run, used until its hourly run is available.":"");

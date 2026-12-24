@@ -56,7 +56,7 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 
 <h2>The quick tour</h2>
 <ol>
-<li><b>Start with the leaderboard.</b> It ranks the six models and the IESO's official forecast by how far off they have been, and shows what each one predicts for the current hour and the next one, all in megawatts (MW). The chart below it shows every forecast against what really happened over the last 24 hours.</li>
+<li><b>Start with the leaderboard.</b> It ranks the seven models and the IESO's official forecast by how far off they have been, and shows what each one predicts for the current hour and the next one, all in megawatts (MW). The chart below it shows every forecast against what really happened over the last 24 hours.</li>
 <li><b>Open a model.</b> Every model page looks the same: this-hour and next-hour predictions, a 7-day forecast, a graph of past predictions against what happened, and an explorer. Use the Models menu at the top to switch between them.</li>
 <li><b>Click anywhere on a 7-day forecast line.</b> That picks an hour. The explorer at the bottom of the page then shows what pushes demand up or down at that hour for that model.</li>
 <li><b>Try the sliders.</b> Make it 10&deg; warmer, cut the cloud cover, or turn the day into a holiday, and watch the prediction change instantly. Polynomial models also show their full written-out equation.</li>
@@ -79,12 +79,13 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 <li><b>The sliders.</b> Temperature change shifts the whole weather picture warmer or colder. The others set that factor directly. Press <i>Reset to the forecast</i> to go back to the real forecast for the hour you picked.</li>
 </ul>
 
-<h2>The six models in plain language</h2>
-<p>Every model comes in two flavours. <b>"+ recent demand"</b> models are shown how much electricity Ontario used in the last few hours (or, for the 7-day forecast, a week or two ago), which makes them very accurate for the next hour or two. <b>", no demand"</b> models see just the weather and the calendar (hour, weekday, holidays, season) and never any demand figures, so they show how far weather alone can take you. There are three techniques:</p>
+<h2>The seven models in plain language</h2>
+<p>Six of the models are trained on past data, and each kind comes in two flavours. <b>"+ recent demand"</b> models are shown how much electricity Ontario used in the last few hours (or, for the 7-day forecast, a week or two ago), which makes them very accurate for the next hour or two. <b>", no demand"</b> models see just the weather and the calendar (hour, weekday, holidays, season) and never any demand figures, so they show how far weather alone can take you. There are three techniques:</p>
 <div class="box"><b>Polynomial.</b> One fixed mathematical formula that turns the inputs into a demand number. Everything it does is visible on its page, down to every coefficient.</div>
 <div class="box"><b>Gradient boosting.</b> A team of hundreds of small decision trees, each correcting the mistakes of the ones before it. Good at sharp effects such as holidays and the morning ramp.</div>
 <div class="box"><b>Neural network.</b> Layers of simple weighted sums with a bend between them, trained with PyTorch and averaged over several training runs. It can learn smooth, complicated patterns but, unlike the polynomial, can't be read as a single formula.</div>
-<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat, and a <b>combined</b> forecast: the plain average of the neural network and the IESO. Two forecasts that make different mistakes partly cancel each other's errors, so the average is usually closer than either one.</p>
+<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat.</p>
+<div class="box"><b>Combined.</b> The seventh model: the plain average of the neural network + recent demand and the IESO's forecast. Two forecasts that make different mistakes partly cancel each other's errors, so the average is usually closer than either one. It is the only model here that uses the IESO's forecast.</div>
 
 <h2>How accurate is it?</h2>
 <p>Expect the next-hour predictions to be off by roughly one to two percent, and the 7-day forecast to be somewhat worse because it depends on weather forecasts, which get less certain days ahead. The <a href="compare.html">Comparison</a> page has the exact scores. Odd days (holidays, storms, heat waves, outages) are the hardest to predict.</p>
