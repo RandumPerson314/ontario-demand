@@ -43,7 +43,8 @@
   $("hL").textContent=lv.v==null?"-":MW(lv.v);$("hLt").textContent=lv.fresh?"so far this hour ("+tl(t0).slice(11)+", live)":"latest reading, not this hour";
   const ie=(ms,f)=>{const r=row(ms);return r&&r[f]!=null?r[f]:fcAt(F&&F.ieso,ms)};
   const iN=ie(t0+H,"ieso_n"),iH=ie(t0,"ieso_h");
-  $("hI").textContent=iN==null?"-":MW(iN);$("hIt").textContent="IESO forecast for next hour ("+tl(t0+H).slice(11)+")"+(iN==null?" · not available"+why():"");
+  $("hIh").textContent=iH==null?"-":MW(iH);$("hIht").textContent="this hour ("+tl(t0).slice(11)+")"+(iH==null?" · not available"+why():"");
+  $("hI").textContent=iN==null?"-":MW(iN);$("hIt").textContent="next hour ("+tl(t0+H).slice(11)+")"+(iN==null?" · not available"+why():"");
 
   /* ---- leaderboard ---- */
   const cell=(e,sfx,ms)=>{const r=row(ms);
@@ -59,6 +60,12 @@
   const order=BOARD.slice().sort((a,b)=>rank(a)-rank(b)),worst=Math.max(...BOARD.map(e=>d7[e.id]?d7[e.id].mae:0))||1;
   const miss=(s,bar,c)=>s?`<b>±${Math.round(s.mae).toLocaleString()} MW</b> <small>${s.pct.toFixed(1)}%</small>`+
    (bar?`<div class="bar"><i style="width:${(100*s.mae/worst).toFixed(1)}%;background:${c}"></i></div>`:""):`<small>${"not scored yet"}</small>`;
+  /* right now: the model whose this-hour predictions have been closest over the last 7 days */
+  const top=order.find(e=>e.hof&&rank(e)<Infinity);
+  if(top){const[a,as]=cell(top,"_h",t0),[b,bs]=cell(top,"_n",t0+H);
+   $("hM").innerHTML=`<i class="sw" style="--c:${top.c}"></i><a href="${top.page}">${top.n}</a><small>best model over the last 7 days</small>`;
+   $("hB").textContent=a==null?"-":MW(a)+as;$("hBt").textContent="this hour ("+tl(t0).slice(11)+")";
+   $("hBn").textContent=b==null?"-":MW(b)+bs;$("hBnt").textContent="next hour ("+tl(t0+H).slice(11)+")"}
   let medal=0;
   $("lb").innerHTML=`<thead><tr><th>#</th><th>Forecaster</th><th>This hour<br><small>${tl(t0).slice(11)}</small></th><th class="nx">Next hour<br><small>${tl(t0+H).slice(11)}</small></th>
    <th class="d1">Avg miss<br><small>last 24 h</small></th><th>Avg miss<br><small>last 7 days</small></th><th>Avg miss<br><small>whole project</small></th></tr></thead><tbody>`+
