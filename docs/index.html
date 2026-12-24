@@ -26,6 +26,7 @@ li{margin:5px 0}
 .mc small{color:var(--mut);font-size:11px}canvas{width:100%;height:230px;display:block}h3{font-size:15px;margin:0 0 6px}
 .now{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin:14px 0}
 .now .nl{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.now b{font-size:19px}.now small{color:var(--mut);font-size:12px;margin-left:6px}
+.now .nb{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:2px 14px;align-items:baseline;border-top:1px solid var(--bd);padding-top:6px}.now .nb>span{font-size:14px;font-weight:600}.now .nb a{color:var(--fg)}.now .nb span small{display:block;margin:0;font-weight:400}@media(max-width:640px){.now .nb{grid-template-columns:1fr 1fr}.now .nb>span{grid-column:1/-1}.now .nb div small{display:block;margin:0}}
 .now .ie b{color:#7048e8}@media(prefers-color-scheme:dark){.now .ie b{color:#a78bfa}}
 .tw{overflow-x:auto}.lb{width:100%;border-collapse:collapse;font-size:14px}.lb th{text-align:right;font-weight:600;color:var(--mut);font-size:12px;padding:4px 8px;border-bottom:1px solid var(--bd);vertical-align:bottom}
 .lb th:nth-child(-n+2){text-align:left}.lb td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}.lb td:nth-child(2){text-align:left;white-space:normal;min-width:170px}.lb td small{white-space:normal}.lb td:nth-child(3) small{display:inline-block;max-width:150px;line-height:1.3}
@@ -43,7 +44,8 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 <div class="now"><span class="nl">Right now</span>
 <div><b id="hL">-</b><small id="hLt"></small></div>
 <div><b id="hA">-</b><small id="hAt"></small></div>
-<div class="ie"><b id="hI">-</b><small id="hIt"></small></div></div>
+<div class="nb"><span id="hM">Best model</span><div><b id="hB">-</b><small id="hBt"></small></div><div><b id="hBn">-</b><small id="hBnt"></small></div></div>
+<div class="nb ie"><span>IESO forecast</span><div><b id="hIh">-</b><small id="hIht"></small></div><div><b id="hI">-</b><small id="hIt"></small></div></div></div>
 
 <h2>Different Models' Performance in Guessing This Hour's Demand</h2>
 <div class="tw"><table id="lb" class="lb"></table></div>
@@ -56,7 +58,7 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 
 <h2>The quick tour</h2>
 <ol>
-<li><b>Start with the leaderboard.</b> It ranks the six models and the IESO's official forecast by how far off they have been, and shows what each one predicts for the current hour and the next one, all in megawatts (MW). The chart below it shows every forecast against what really happened over the last 24 hours.</li>
+<li><b>Start with the leaderboard.</b> It ranks the seven models and the IESO's official forecast by how far off they have been, and shows what each one predicts for the current hour and the next one, all in megawatts (MW). The chart below it shows every forecast against what really happened over the last 24 hours.</li>
 <li><b>Open a model.</b> Every model page looks the same: this-hour and next-hour predictions, a 7-day forecast, a graph of past predictions against what happened, and an explorer. Use the Models menu at the top to switch between them.</li>
 <li><b>Click anywhere on a 7-day forecast line.</b> That picks an hour. The explorer at the bottom of the page then shows what pushes demand up or down at that hour for that model.</li>
 <li><b>Try the sliders.</b> Make it 10&deg; warmer, cut the cloud cover, or turn the day into a holiday, and watch the prediction change instantly. Polynomial models also show their full written-out equation.</li>
@@ -79,12 +81,13 @@ span.chip{cursor:default}@media(max-width:560px){.lb .nx,.lb .d1{display:none}.l
 <li><b>The sliders.</b> Temperature change shifts the whole weather picture warmer or colder. The others set that factor directly. Press <i>Reset to the forecast</i> to go back to the real forecast for the hour you picked.</li>
 </ul>
 
-<h2>The six models in plain language</h2>
-<p>Every model comes in two flavours. <b>"+ recent demand"</b> models are shown how much electricity Ontario used in the last few hours (or, for the 7-day forecast, a week or two ago), which makes them very accurate for the next hour or two. <b>", no demand"</b> models see just the weather and the calendar (hour, weekday, holidays, season) and never any demand figures, so they show how far weather alone can take you. There are three techniques:</p>
+<h2>The seven models in plain language</h2>
+<p>Six of the models are trained on past data, and each kind comes in two flavours. <b>"+ recent demand"</b> models are shown how much electricity Ontario used in the last few hours (or, for the 7-day forecast, a week or two ago), which makes them very accurate for the next hour or two. <b>", no demand"</b> models see just the weather and the calendar (hour, weekday, holidays, season) and never any demand figures, so they show how far weather alone can take you. There are three techniques:</p>
 <div class="box"><b>Polynomial.</b> One fixed mathematical formula that turns the inputs into a demand number. Everything it does is visible on its page, down to every coefficient.</div>
 <div class="box"><b>Gradient boosting.</b> A team of hundreds of small decision trees, each correcting the mistakes of the ones before it. Good at sharp effects such as holidays and the morning ramp.</div>
 <div class="box"><b>Neural network.</b> Layers of simple weighted sums with a bend between them, trained with PyTorch and averaged over several training runs. It can learn smooth, complicated patterns but, unlike the polynomial, can't be read as a single formula.</div>
-<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat, and a <b>combined</b> forecast: the plain average of the neural network and the IESO. Two forecasts that make different mistakes partly cancel each other's errors, so the average is usually closer than either one.</p>
+<p>The site also shows the <b>IESO's own forecast</b> (the grid operator's official prediction) next to the models, as the benchmark to beat.</p>
+<div class="box"><b>Combined.</b> The seventh model: the plain average of the neural network + recent demand and the IESO's forecast. Two forecasts that make different mistakes partly cancel each other's errors, so the average is usually closer than either one. It is the only model here that uses the IESO's forecast.</div>
 
 <h2>How accurate is it?</h2>
 <p>Expect the next-hour predictions to be off by roughly one to two percent, and the 7-day forecast to be somewhat worse because it depends on weather forecasts, which get less certain days ahead. The <a href="compare.html">Comparison</a> page has the exact scores. Odd days (holidays, storms, heat waves, outages) are the hardest to predict.</p>

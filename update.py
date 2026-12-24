@@ -118,7 +118,8 @@ except Exception as e:
     note("Weather (Open-Meteo)", False, f"unavailable and no saved copy: {e}")
     write_log(sorted(log.values(), key=lambda r: r["u"]), {**prev_meta, "status": status})   # keeps the old 'updated' time
     raise
-F = make_features(weather, dem)
+known = ft.bridge_gaps(dem)                       # for the models' inputs only: scores always use real demand (dem)
+F = make_features(weather, known)
 
 
 # ---------------------------------------------------------------- hourly log
@@ -318,7 +319,7 @@ else:
             said = pd.Series(wk.predict(past), index=past.index)
             rec = pd.concat([rec, said[~said.index.isin(rec.dropna().index)]])
             rec = shortrange.save_record(rec[~rec.index.duplicated(keep="last")], now)
-            better, how = shortrange.improve(pd.Series(wk.predict(fc), index=fc.index), rec, F, dem, now, NN_SHORT)
+            better, how = shortrange.improve(pd.Series(wk.predict(fc), index=fc.index), rec, F, known, now, NN_SHORT)
             M["nn"] = [round(float(p)) for p in better]
             note("Neural network, next 48 hours", " + " in how, how)
         except Exception as e:

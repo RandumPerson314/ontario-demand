@@ -10,7 +10,7 @@ td.best{font-weight:700;color:var(--ac)}.lg label{display:inline-flex;align-item
 </style></head><body><main>
 <h1>Model comparison</h1>
 <div id="banner" class="warn" style="display:none"></div>
-<p>Six models predict Ontario's electricity demand, and the IESO (the grid operator) publishes its own forecast. They are compared here on the same hours, for the two things this site predicts: the <b>next hour</b> and the <b>next 7 days</b>. A "naive" guess (repeat an earlier hour) is included as a yardstick: a model that can't beat it isn't adding much.</p>
+<p>Seven models predict Ontario's electricity demand, and the IESO (the grid operator) publishes its own forecast. They are compared here on the same hours, for the two things this site predicts: the <b>next hour</b> and the <b>next 7 days</b>. A "naive" guess (repeat an earlier hour) is included as a yardstick: a model that can't beat it isn't adding much.</p>
 <div class="panel"><b>Show on the graphs and in the live tables:</b><div class="lg" id="lg"></div></div>
 
 <div class="panel"><h2>IESO forecast status</h2><div id="iesoStatus"></div>
@@ -82,11 +82,11 @@ function vsIeso(H){
  const R=ent.map(([n,k,g])=>{const e=rows.filter(r=>g(r)!=null&&(k=="benchmark"||k=="at IESO's time"||incl||!r.bf));
   return[n,k,e.length,e.length?e.reduce((s,r)=>s+Math.abs(g(r)-r.actual),0)/e.length:null,e.length?100*e.reduce((s,r)=>s+Math.abs(g(r)-r.actual)/r.actual,0)/e.length:null]})
   .sort((a,b)=>(a[3]??1e9)-(b[3]??1e9));
- const ie=R.find(r=>r[1]=="benchmark")[3],own=MIDS.filter(i=>SHOW.has(i)).length,beat=R.filter(r=>r[1]=="at IESO's time"&&r[0]!=MIX.n&&r[3]<ie).length,t0=rows[0].u.slice(0,10),t1=rows[rows.length-1].u.slice(0,10);
+ const ie=R.find(r=>r[1]=="benchmark")[3],own=ids.length,beat=R.filter(r=>r[1]=="at IESO's time"&&r[3]<ie).length,t0=rows[0].u.slice(0,10),t1=rows[rows.length-1].u.slice(0,10);
  $("vsIeso").innerHTML=`<h3>Everything against the IESO, whole project (${rows.length} hours, ${t0} to ${t1})</h3>`+
   table(["Forecast","Kind","Hours scored","Avg error (MW)","Avg error (%)"],R,[3,4])+
   `<p class="verdict">At the IESO's own time, <b>${beat} of ${own}</b> models beat its forecast.</p>`+
-  `<p><b>At IESO's time</b>: the newest prediction the model had already made when the IESO first published the number it is scored on. <b>Next hour</b>: made during the hour before. <b>Hour of</b>: made in the first minutes of the hour. All are scored on the same hours: those with an IESO forecast and every model's prediction at its time. <b>Combined</b> is the plain average of the neural network's and the IESO's numbers; since it uses the IESO's forecast it isn't counted as one of the models.</p>`}
+  `<p><b>At IESO's time</b>: the newest prediction the model had already made when the IESO first published the number it is scored on. <b>Next hour</b>: made during the hour before. <b>Hour of</b>: made in the first minutes of the hour. All are scored on the same hours: those with an IESO forecast and every model's prediction at its time. <b>Combined</b> is the plain average of the neural network's and the IESO's numbers; it counts as one of the models, though unlike the others it uses the IESO's own forecast.</p>`}
 function liveSection(){
  const L=history(),incl=$("incl").value=="all",rows=L.filter(r=>r.actual!=null&&(incl||!r.bf));vsIeso(L);
  const mk=(suffix,title)=>{

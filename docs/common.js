@@ -32,7 +32,7 @@ const MODELS={
  nn0:{n:"Neural network, no demand",c:"#74b816",page:"nn_weather.html",demand:false,
   d:"Neural network with no demand numbers as input, only the weather and the calendar."}};
 const IESO={n:"IESO official forecast",c:"#7048e8"},MIDS=Object.keys(MODELS);
-/* The combined forecast is not a model of its own: it is the plain average of the neural network's and the IESO's
+/* The combined forecast, counted as the seventh model, has no trained model behind it: it is the plain average of the neural network's and the IESO's
    saved numbers, worked out here in the browser. addMix() adds it to the loaded data (safe to call repeatedly). */
 const MIX={id:"mix",n:"Combined: neural network + IESO",c:"#e64980",page:"compare.html"};
 const avg2=(a,b)=>a==null||b==null?null:Math.round((a+b)*5)/10;
