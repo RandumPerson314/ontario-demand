@@ -236,9 +236,9 @@ RT_HOURLY = "https://reports-public.ieso.ca/public/RealtimeTotals/PUB_RealtimeTo
 RECENT_FILE = "data/recent_hours.json"
 
 
-def _rt_hour(u):
+def _rt_hour(u, need=12):
     """Average Ontario demand of one completed hour (naive UTC start) from IESO's dated 5-minute report
-    for that hour (named by EST date + hour ending). None unless all 12 readings are there."""
+    for that hour (named by EST date + hour ending). None unless at least `need` of its 12 readings are there."""
     est = u - pd.DateOffset(hours=5)
     r = requests.get(RT_HOURLY.format(est.strftime("%Y%m%d") + f"{est.hour + 1:02d}"), timeout=20)
     if r.status_code == 404:
@@ -247,7 +247,7 @@ def _rt_hour(u):
     tag = lambda e: e.tag.split("}")[-1]
     vals = [float(k["EnergyMW"]) for mq in ElementTree.fromstring(r.content).iter() if tag(mq) == "MQ"
             for k in [{tag(c): c.text for c in mq}] if k.get("MarketQuantity") == "ONTARIO DEMAND"]
-    return round(sum(vals) / len(vals), 1) if len(vals) == 12 else None
+    return round(sum(vals) / len(vals), 1) if len(vals) >= need else None
 
 
 def fetch_recent_hours(csv, now, max_hours=72):
@@ -264,7 +264,8 @@ def fetch_recent_hours(csv, now, max_hours=72):
 
     def get(u):
         try:
-            return u, _rt_hour(u)
+            # the newest hour may still be filling in; the IESO sometimes leaves a reading out of an older one for good
+            return u, _rt_hour(u, 12 if u >= now - pd.DateOffset(hours=1) else 9)
         except Exception as e:
             errors.append(f"{key(u)}: {str(e)[:60]}")
             return u, None
@@ -476,6 +477,17 @@ def merge_demand(csv, extra, now):
         return csv
     e = extra[(extra.index < now) & ~extra.index.isin(csv.index)]
     return pd.concat([csv, e]).sort_index()
+
+
+def bridge_gaps(dem, limit=3):
+    """Demand for use as model input: gaps of up to `limit` hours between known hours are filled with a straight line, so
+    one missing hour doesn't blank every 24-hour average for a day. Longer gaps, and hours after the newest one, stay empty."""
+    if dem.empty:
+        return dem
+    d = dem.reindex(pd.date_range(dem.index.min(), dem.index.max(), freq="h"))
+    gap = d.isna()
+    size = gap.groupby((~gap).cumsum()).transform("sum")
+    return d.where(~gap | (size > limit), d.interpolate()).dropna()
 
 
 # ------------------------------------------------------------------ features
